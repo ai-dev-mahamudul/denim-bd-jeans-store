@@ -46,8 +46,8 @@ header{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:1px s
 .hero{position:relative;padding:52px 0 30px;overflow:hidden}
 .hero-outline{position:absolute;top:6px;left:50%;transform:translateX(-50%);font-family:"Archivo";font-weight:900;font-size:clamp(120px,22vw,300px);line-height:1;color:transparent;-webkit-text-stroke:1.5px #D8DDE6;letter-spacing:.02em;pointer-events:none;user-select:none;white-space:nowrap;z-index:0}
 .hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:1.05fr .95fr;gap:28px;align-items:center}
-.eyebrow{display:inline-flex;align-items:center;gap:9px;background:var(--white);border:1px solid var(--line);padding:8px 15px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
-.eyebrow i{width:8px;height:8px;background:var(--blue);border-radius:50%;animation:pulse 1.5s infinite}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;background:var(--white);border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;max-width:100%;line-height:1.35;text-align:left;box-shadow:0 2px 10px rgba(16,18,22,.04)}
+.eyebrow i{width:7px;height:7px;background:var(--blue);border-radius:50%;animation:pulse 1.5s infinite;flex:none}
 @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.6);opacity:.55}}
 .hero h1{font-size:clamp(52px,7.4vw,96px);line-height:.94;font-weight:900;margin:20px 0 18px;text-transform:uppercase}
 .hero h1 .line{display:block;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
@@ -90,13 +90,37 @@ header{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:1px s
   .price-tag{left:4px;right:auto;top:auto;bottom:9%;padding:7px 10px;border-radius:12px;box-shadow:4px 4px 0 var(--ink);max-width:44%}
   .price-tag b{font-size:15px}
   .price-tag span{font-size:10.5px;line-height:1.25;display:block}
-  .hero{padding:30px 0 16px}
-  .hero-grid{grid-template-columns:1fr}
-  .hero-stage{min-height:0;margin-top:8px}
-  .hero-model{height:min(480px,58vh)}
-  .spin-badge{width:96px;height:96px;top:2%}
-  .hero-stats{max-width:none;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
-  .hero-stats b{white-space:nowrap;font-size:23px}
+  /* --- Mobile hero polish: tighter, balanced, no clipping --- */
+  header .nav{height:62px}
+  .logo{font-size:20px}
+  .cartbtn{padding:0 34px 0 16px;font-size:14px;min-height:42px}
+  .cartbtn .badge{right:5px}
+  .hero{padding:18px 0 10px}
+  .hero-outline{top:2px;font-size:118px;opacity:.55;-webkit-text-stroke:1px #DDE3EC;letter-spacing:.01em}
+  .hero-grid{grid-template-columns:1fr;gap:10px}
+  .eyebrow{font-size:10.2px;letter-spacing:.055em;padding:7px 11px;gap:7px;max-width:calc(100vw - 32px);white-space:normal;word-break:keep-all}
+  .eyebrow span{white-space:normal;line-height:1.3}
+  .hero h1{font-size:clamp(42px,11.8vw,54px);line-height:.96;margin:14px 0 12px;letter-spacing:-.025em}
+  .hero-sub{font-size:15.5px;line-height:1.58;max-width:100%}
+  .cta{gap:9px;margin-top:18px;flex-wrap:nowrap}
+  .cta .btn{flex:1 1 0;min-width:0;min-height:50px;padding:0 12px;font-size:13.8px;border-radius:999px;gap:6px;white-space:nowrap;letter-spacing:-.01em}
+  .cta .btn-ghost{background:#fff;border-color:#D8DDE6;box-shadow:0 4px 14px rgba(16,18,22,.05)}
+  .hero-stats{max-width:none;display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:20px;background:var(--white);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgba(16,30,70,.06);padding:2px}
+  .hero-stats div{padding:12px 14px 10px;border:0;position:relative}
+  .hero-stats div:nth-child(odd){border-right:1px solid #EEEEE8}
+  .hero-stats div:nth-child(-n+2){border-bottom:1px solid #EEEEE8}
+  .hero-stats b{white-space:nowrap;font-size:21px;line-height:1.05}
+  .hero-stats div>span{font-size:10.5px;letter-spacing:.08em;margin-top:3px;display:block}
+  .hero-stage{min-height:0;margin-top:2px}
+  .arch{width:min(340px,84%);height:96%;border-radius:999px 999px 24px 24px}
+  .hero-model{height:min(390px,50vh)}
+  .spin-badge{width:88px;height:88px;top:0;right:0}
+  .spin-badge .core{width:46px;height:46px;font-size:13px}
+}
+@media(max-width:380px){
+  .eyebrow{font-size:9.6px;padding:6px 10px}
+  .hero h1{font-size:40px}
+  .cta .btn{font-size:12.8px;padding:0 8px;min-height:48px}
 }
 
 /* ---------- MARQUEE ---------- */
@@ -266,14 +290,23 @@ body.scroll-locked{overflow:hidden!important}
 .toast.show{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .4s cubic-bezier(.19,1,.22,1),opacity .35s,visibility 0s 0s}
 .mobilenav{display:none}
 @media(max-width:760px){
-  body{padding-bottom:calc(98px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,20px)))}
+  body{padding-bottom:calc(108px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   .wrap{padding:0 16px}
   section{padding:56px 0 6px}
-  .toast{bottom:calc(112px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,20px)));width:calc(100vw - 28px)}
-  .mobilenav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--white);border-top:1px solid var(--line);padding:8px 8px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,20px)));justify-content:space-around}
-  .mobilenav a,.mobilenav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;background:none;border:0;color:var(--ink);min-height:54px;justify-content:center;border-radius:12px;padding:4px 2px;white-space:nowrap}
-  .mobilenav .ic{font-size:20px;line-height:1}
-  .mobilenav .mnav-label{white-space:nowrap;line-height:1.2}
+  .toast{bottom:calc(118px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:calc(100vw - 28px)}
+  /* Floating pill bottom nav — modern, soft shadow, blur surface */
+  .mobilenav{display:flex;position:fixed;left:12px;right:12px;bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:60;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border:1px solid rgba(16,18,22,.08);border-radius:28px;padding:6px;justify-content:space-between;gap:2px;box-shadow:0 16px 36px rgba(16,30,70,.16),0 3px 10px rgba(16,18,22,.08)}
+  .mobilenav a,.mobilenav button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;background:none;border:0;color:#6B7280;min-height:56px;justify-content:center;border-radius:22px;padding:6px 2px 5px;white-space:nowrap;-webkit-tap-highlight-color:transparent;transition:color .2s,background .2s}
+  .mobilenav .mnav-icon-wrap{position:relative;display:grid;place-items:center;width:46px;height:30px;border-radius:999px;transition:background .22s,color .22s,transform .15s}
+  .mobilenav .mnav-icon{width:22px;height:22px;display:block}
+  .mobilenav .mnav-icon svg{width:22px;height:22px;display:block}
+  .mobilenav .mnav-label{white-space:nowrap;line-height:1.15;font-size:11px;letter-spacing:.01em}
+  .mobilenav a:active .mnav-icon-wrap,.mobilenav button:active .mnav-icon-wrap{transform:scale(.92)}
+  .mobilenav a.is-active,.mobilenav button.is-active{color:var(--blue-dark)}
+  .mobilenav a.is-active .mnav-icon-wrap,.mobilenav button.is-active .mnav-icon-wrap{background:var(--blue);color:#fff;box-shadow:0 6px 14px rgba(29,78,158,.32)}
+  .mobilenav a.is-active .mnav-label,.mobilenav button.is-active .mnav-label{font-weight:800;color:var(--blue-dark)}
+  .mnav-badge{position:absolute;top:-5px;right:2px;background:#E53935;color:#fff;font-size:9.5px;font-weight:800;min-width:18px;height:18px;padding:0 4px;border-radius:999px;display:grid;place-items:center;border:2px solid #fff;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+  .mnav-badge.pop{transform:scale(1.3)}
 }
 @media(pointer:coarse){
   .sizes button{min-height:46px;min-width:50px}
@@ -450,7 +483,7 @@ body.scroll-locked{overflow:hidden!important}
   <div class="hero-outline" aria-hidden="true">DENIM</div>
   <div class="wrap hero-grid">
     <div>
-      <span class="eyebrow"><i></i> New Drop — Cash on Delivery, All Bangladesh</span>
+      <span class="eyebrow"><i></i><span>New Drop — Cash on Delivery, All Bangladesh</span></span>
       <h1>
         <span class="line"><span>Denim that</span></span>
         <span class="line"><span class="blue">fits your</span></span>
@@ -600,11 +633,11 @@ body.scroll-locked{overflow:hidden!important}
 </div></footer>
 
 <nav class="mobilenav" aria-label="Mobile navigation">
-  <a href="#top"><span class="ic">🏠</span>Home</a>
-  <a href="#collection"><span class="ic">👖</span>Shop</a>
-  <a href="#viewer360"><span class="ic">⟳</span>360°</a>
-  <a href="#size"><span class="ic">📏</span>Size</a>
-  <button id="cartOpenMobile"><span class="ic">🛍️</span><span class="mnav-label">Bag&nbsp;(<span id="cartCountMobile">0</span>)</span></button>
+  <a href="#top" class="is-active" data-mnav="top"><span class="mnav-icon-wrap"><span class="mnav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span></span><span class="mnav-label">Home</span></a>
+  <a href="#collection" data-mnav="collection"><span class="mnav-icon-wrap"><span class="mnav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/></svg></span></span><span class="mnav-label">Shop</span></a>
+  <a href="#viewer360" data-mnav="viewer360"><span class="mnav-icon-wrap"><span class="mnav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M21 3v5h-5"/></svg></span></span><span class="mnav-label">360°</span></a>
+  <a href="#size" data-mnav="size"><span class="mnav-icon-wrap"><span class="mnav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 16.5 16.5 3.5a2.1 2.1 0 0 1 3 0l1 1a2.1 2.1 0 0 1 0 3L7.5 20.5a2.1 2.1 0 0 1-3 0l-1-1a2.1 2.1 0 0 1 0-3Z"/><path d="m7.8 12.2 1.8 1.8M10.6 9.4l1.8 1.8M13.4 6.6l1.8 1.8"/></svg></span></span><span class="mnav-label">Size</span></a>
+  <button id="cartOpenMobile" type="button"><span class="mnav-icon-wrap"><span class="mnav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8h13l-1.1 12.2a1.8 1.8 0 0 1-1.8 1.6H8.4a1.8 1.8 0 0 1-1.8-1.6L5.5 8Z"/><path d="M8.8 10.5V6.8a3.2 3.2 0 0 1 6.4 0v3.7"/></svg></span><span class="mnav-badge" id="cartCountMobile">0</span></span><span class="mnav-label">Bag</span></button>
 </nav>
 
 <!-- PRODUCT DETAIL VIEW -->
@@ -757,6 +790,25 @@ document.querySelectorAll('a[href^="#"]').forEach(function(a){
     }
   });
 });
+/* Mobile bottom nav — active pill follows tap + scroll position */
+(function(){
+  var items = Array.prototype.slice.call(document.querySelectorAll('.mobilenav [data-mnav]'));
+  if(!items.length) return;
+  function setActive(key){
+    items.forEach(function(it){ it.classList.toggle('is-active', it.getAttribute('data-mnav')===key); });
+  }
+  items.forEach(function(it){ it.addEventListener('click', function(){ setActive(it.getAttribute('data-mnav')); }); });
+  var map = [{key:'collection', el:document.getElementById('collection')},{key:'viewer360', el:document.getElementById('viewer360')},{key:'size', el:document.getElementById('size')}];
+  var fitEl = document.getElementById('fit'); if(fitEl) map.splice(2,0,{key:'viewer360', el:fitEl});
+  function onScroll(){
+    var y = window.scrollY + 140, cur = 'top';
+    map.forEach(function(m){ if(m.el && m.el.offsetTop <= y) cur = m.key; });
+    setActive(cur);
+  }
+  var ticking=false;
+  window.addEventListener('scroll', function(){ if(!ticking){ ticking=true; requestAnimationFrame(function(){ onScroll(); ticking=false; }); } }, {passive:true});
+  onScroll();
+})();
 
 /* ================= Marquee ================= */
 var words = 'PREMIUM DENIM ✦ CASH ON DELIVERY ✦ ALL BANGLADESH DELIVERY ✦ WAIST 28–38 ✦ DHAKA ৳60 DELIVERY ✦ OUTSIDE DHAKA ৳120 ✦ EASY SIZE EXCHANGE ✦ ';
