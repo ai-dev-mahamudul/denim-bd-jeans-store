@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<script>(function(){try{var ua=navigator.userAgent||"";if(/FBAN|FBAV|FB_IAB|Messenger|Instagram|WhatsApp|Line\//i.test(ua)){document.documentElement.className+=" inapp";}}catch(e){}})();</script>
 <meta name="color-scheme" content="light"/>
 <link rel="icon" href="data:,"/>
 <title>Jeans Pant Store — Denim That Fits Your Life</title>
@@ -48,14 +49,14 @@ header{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:1px s
 .hero{position:relative;padding:52px 0 30px;overflow:hidden}
 .hero-outline{position:absolute;top:6px;left:50%;transform:translateX(-50%);font-family:"Archivo";font-weight:900;font-size:clamp(120px,22vw,300px);line-height:1;color:transparent;-webkit-text-stroke:1.5px #D8DDE6;letter-spacing:.02em;pointer-events:none;user-select:none;white-space:nowrap;z-index:0}
 .hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:1.05fr .95fr;gap:28px;align-items:center}
-.eyebrow{display:inline-flex;align-items:center;gap:8px;background:var(--white);border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;max-width:100%;line-height:1.35;text-align:left;box-shadow:0 2px 10px rgba(16,18,22,.04);white-space:nowrap;overflow:hidden;min-width:0}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;background:var(--white);border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;max-width:100%;line-height:1.35;text-align:left;box-shadow:0 2px 10px rgba(16,18,22,.04);white-space:normal;overflow:visible;min-width:0}
 .eyebrow i{width:7px;height:7px;background:var(--blue);border-radius:50%;animation:pulse 1.5s infinite;flex:none}
-.eyebrow>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eyebrow>span{min-width:0;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:break-word}
 .eyebrow .eyebrow-short{display:none}
 @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.6);opacity:.55}}
-.hero h1{font-size:clamp(52px,7.4vw,96px);line-height:.94;font-weight:900;margin:20px 0 18px;text-transform:uppercase;max-width:100%;min-width:0}
-.hero h1 .line{display:block;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em;white-space:nowrap}
-.hero h1 .line>span{display:inline-block;transform:translateY(115%);animation:lineUp 1s cubic-bezier(.19,1,.22,1) forwards;white-space:nowrap}
+.hero h1{font-size:clamp(52px,7.4vw,96px);line-height:.94;font-weight:900;margin:20px 0 18px;text-transform:uppercase;max-width:100%;min-width:0;overflow-wrap:break-word;word-break:normal}
+.hero h1 .line{display:block;overflow:visible;padding-bottom:.08em;margin-bottom:-.08em;white-space:normal;max-width:100%}
+.hero h1 .line>span{display:inline-block;transform:translateY(115%);animation:lineUp 1s cubic-bezier(.19,1,.22,1) forwards;white-space:normal;overflow-wrap:break-word;word-break:normal;max-width:100%}
 .hero h1 .line:nth-child(2)>span{animation-delay:.13s}
 .hero h1 .line:nth-child(3)>span{animation-delay:.26s}
 .hero h1 .blue{color:var(--blue)}
@@ -103,8 +104,8 @@ header{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:1px s
   .hero-outline{top:2px;font-size:118px;opacity:.55;-webkit-text-stroke:1px #DDE3EC;letter-spacing:.01em}
   .hero-grid{grid-template-columns:1fr;gap:10px;min-width:0}
   .hero-grid>div{min-width:0}
-  .eyebrow{font-size:11px;letter-spacing:.04em;padding:7px 11px;gap:7px;max-width:100%;white-space:nowrap;overflow:hidden}
-  .eyebrow>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+  .eyebrow{font-size:11px;letter-spacing:.04em;padding:7px 11px;gap:7px;max-width:100%;white-space:normal;overflow:visible}
+  .eyebrow>span{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3}
   .hero h1{font-size:clamp(34px,10.6vw,46px);line-height:.96;margin:14px 0 12px;letter-spacing:-.025em}
   .hero-sub{font-size:15px;line-height:1.58;max-width:100%}
   .cta{gap:9px;margin-top:18px;flex-wrap:wrap}
@@ -498,10 +499,9 @@ main,section,footer,header,.hero,.wrap,.grid,.viewer-wrap,.stage{min-width:0;max
 img,video,canvas{max-width:100%}
 @media(max-width:860px){
   /* Headline: vw-driven so it tracks the real viewport width, not a
-     boosted root size. Each .line is nowrap, so it can never spill
-     to 4–5 lines — it stays exactly 3 lines at 360px and 390px,
-     and still fits at a simulated 130% boost because the vw term
-     (not the px floor) dominates in that range. */
+     boosted root size. No nowrap anywhere on the headline — each
+     .line may wrap naturally, so the words can never be clipped at
+     the right edge even if a WebView boosts text ~130–150%. */
   .hero h1{font-size:10.6vw;font-size:clamp(32px,10.6vw,46px)}
   .hero-sub{font-size:15px}
   .eyebrow{font-size:11px}
@@ -528,6 +528,37 @@ img,video,canvas{max-width:100%}
   .hero h1{font-size:34px}
   .cta .btn{font-size:13px}
 }
+
+/* ---------- In-app browser compact mode (.inapp, set by the head
+   script when the UA is Messenger / Facebook / Instagram / WhatsApp /
+   Line) ----------
+   Those WebViews boost fonts beyond what text-size-adjust:100% can
+   stop, so when .inapp is present the hero switches to deliberately
+   small vw-based sizes: even after a ~150% boost the rendered size
+   lands near the normal Chrome proportions. No nowrap and no
+   ellipsis anywhere in this mode — text wraps instead of clipping. */
+html.inapp{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important}
+html.inapp body{font-size:15px}
+html.inapp .hero{padding-top:14px}
+html.inapp .hero h1{font-size:8.2vw!important;font-size:clamp(26px,8.2vw,34px)!important;line-height:1.04!important;letter-spacing:-.03em!important;margin:12px 0 10px;white-space:normal!important}
+html.inapp .hero h1 .line,html.inapp .hero h1 .line>span{white-space:normal!important;overflow:visible!important;overflow-wrap:break-word;word-break:normal;max-width:100%}
+html.inapp .hero-sub{font-size:15px!important;font-size:clamp(13px,3.9vw,15px)!important;line-height:1.55!important}
+html.inapp .eyebrow{font-size:9px!important;font-size:clamp(8px,2.5vw,10px)!important;letter-spacing:.02em!important;padding:6px 9px!important;gap:6px;white-space:normal!important;overflow:visible!important;border-radius:999px}
+html.inapp .eyebrow>span{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+html.inapp .eyebrow .eyebrow-full{display:none!important}
+html.inapp .eyebrow .eyebrow-short{display:inline!important}
+html.inapp .eyebrow i{width:6px;height:6px}
+html.inapp .cta{gap:8px;margin-top:16px;flex-direction:row!important;flex-wrap:nowrap!important}
+html.inapp .cta .btn{font-size:14px!important;font-size:clamp(12px,3.6vw,14px)!important;padding:6px 10px!important;min-height:46px!important;white-space:normal!important;line-height:1.2;flex:1 1 0!important;width:auto!important;min-width:0}
+html.inapp .hero-stats{margin-top:16px}
+html.inapp .hero-stats b{font-size:19px!important;font-size:clamp(16px,5vw,20px)!important}
+html.inapp .hero-stats div>span{font-size:9px!important;letter-spacing:.05em!important}
+html.inapp .hero-stats div{padding:10px 12px 9px}
+html.inapp header .nav{height:56px!important}
+html.inapp .logo{font-size:18px!important}
+html.inapp .cartbtn{font-size:13px!important;padding:0 32px 0 14px!important;min-height:40px!important}
+html.inapp .sec-head h2{font-size:clamp(24px,7.4vw,32px)!important}
+html.inapp .hero-outline{font-size:96px;opacity:.5}
 </style>
 </head>
 <body>
