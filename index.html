@@ -39,9 +39,13 @@ header{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:1px s
 .navlinks{display:flex;gap:4px}
 .navlinks a{padding:10px 15px;border-radius:999px;font-weight:600;font-size:15px;transition:background .25s,color .25s}
 .navlinks a:hover{background:var(--ink);color:#fff}
-.cartbtn{position:relative;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:0 38px 0 22px;font-weight:700;display:flex;align-items:center;gap:8px;white-space:nowrap;transition:transform .25s,background .25s}
+.cartbtn{position:relative;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:0 10px 0 22px;font-weight:700;display:flex;align-items:center;gap:8px;white-space:nowrap;transition:transform .25s,background .25s}
 .cartbtn:hover{background:var(--blue);transform:translateY(-1px)}
-.badge{position:absolute;top:50%;margin-top:-11px;right:6px;background:var(--blue);color:#fff;font-size:11px;min-width:22px;height:22px;border-radius:999px;display:grid;place-items:center;font-weight:800;border:2px solid #fff;transition:transform .3s}
+/* Count badge is an in-flow flex child of the pill (not absolutely
+   positioned): it can never drift to the pill edge or be clipped, and
+   line-height:1 keeps the number centered even when an in-app WebView
+   boosts the glyph size. */
+.badge{flex:none;background:var(--blue);color:#fff;font-size:12px;line-height:1;min-width:24px;height:24px;padding:0 5px;border-radius:999px;display:grid;place-items:center;font-weight:800;border:2px solid #fff;transition:transform .3s}
 .badge.pop{transform:scale(1.45)}
 @media(max-width:680px){.navlinks{display:none}}
 
@@ -67,7 +71,17 @@ header{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:1px s
 .btn{border-radius:999px;padding:0 26px;font-weight:800;font-size:16px;border:1.5px solid var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:54px;transition:background .25s,color .25s,transform .25s;background:transparent;color:var(--ink);will-change:transform}
 .btn-solid{background:var(--ink);color:#fff}
 .btn-solid:hover{background:var(--blue);border-color:var(--blue)}
-.btn-ghost:hover{background:var(--ink);color:#fff}
+.btn-ghost{background:var(--white);color:var(--ink);border-color:var(--ink)}
+/* Ghost CTA states: every state keeps readable contrast. The (0,3,0)
+   specificity beats the mobile ".cta .btn-ghost{background:#fff}" rule,
+   which previously combined with the old :hover color:#fff to give
+   white text on a white pill after a tap (sticky touch hover). */
+.btn.btn-ghost:hover,.btn.btn-ghost:active,.btn.btn-ghost:focus-visible{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.btn-ghost:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media(hover:none){
+  /* touch: no lingering hover paint after a tap — back to default */
+  .btn.btn-ghost:hover{background:var(--white);border-color:var(--ink);color:var(--ink)}
+}
 .hero-stats{display:flex;margin-top:36px;border-top:1.5px solid var(--ink);max-width:520px;opacity:0;animation:fadeUp .9s .75s cubic-bezier(.19,1,.22,1) forwards}
 .hero-stats div{flex:1;padding:14px 10px 2px 0}
 .hero-stats b{font-family:"Archivo";font-size:26px;font-weight:900;display:block;line-height:1}
@@ -98,8 +112,7 @@ header{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:1px s
   /* --- Mobile hero polish: tighter, balanced, no clipping --- */
   header .nav{height:62px}
   .logo{font-size:20px}
-  .cartbtn{padding:0 34px 0 16px;font-size:14px;min-height:42px}
-  .cartbtn .badge{right:5px}
+  .cartbtn{padding:0 8px 0 16px;font-size:14px;min-height:42px}
   .hero{padding:18px 0 16px}
   .hero-outline{top:2px;font-size:118px;opacity:.55;-webkit-text-stroke:1px #DDE3EC;letter-spacing:.01em}
   .hero-grid{grid-template-columns:1fr;gap:10px;min-width:0}
@@ -556,11 +569,16 @@ html.inapp .hero-stats div>span{font-size:9px!important;letter-spacing:.05em!imp
 html.inapp .hero-stats div{padding:10px 12px 9px}
 html.inapp header .nav{height:56px!important}
 html.inapp .logo{font-size:18px!important}
-html.inapp .cartbtn{font-size:13px!important;padding:0 32px 0 14px!important;min-height:40px!important}
+html.inapp .cartbtn{font-size:13px!important;padding:0 8px 0 14px!important;min-height:40px!important}
 html.inapp .sec-head h2{font-size:clamp(24px,7.4vw,32px)!important}
 html.inapp .hero-outline{font-size:96px;opacity:.5}
 </style>
-<meta property="og:title" content="DENIM.BD — Premium Jeans"><meta property="og:description" content="Premium jeans, 360° view, order on WhatsApp. Cash on delivery."><meta property="og:image" content="https://ai-dev-mahamudul.github.io/denim-bd-jeans-store/assets/og.jpg"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"></head>
+<meta property="og:title" content="DENIM.BD — Premium Jeans">
+<meta property="og:description" content="Premium jeans, 360° view, order on WhatsApp. Cash on delivery.">
+<meta property="og:image" content="https://ai-dev-mahamudul.github.io/denim-bd-jeans-store/assets/og.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+</head>
 <body>
 <header><div class="wrap nav">
   <a class="logo" href="#top">DENIM<span>.</span>BD</a>
