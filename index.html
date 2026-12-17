@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="assets/1b130f0bc385.webp">
+<link rel="preload" as="image" href="assets/dc75bf3fada9.webp">
 <script src="https://unpkg.com/lenis@1.1.14/dist/lenis.min.js"></script>
 <style>
 :root{
@@ -1660,9 +1660,9 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches && !reduceMotion){
 }
 
 /* ================= 360° SPIN VIEWER =================
-   The patched jeans spins as a FRAME SEQUENCE on canvas: 120
-   frames extracted from the real rotating video (every 2nd frame
-   of the 24fps source, 360×640) packed into 3 sprite sheets. This
+   The patched jeans spins as a FRAME SEQUENCE on canvas: 240
+   frames extracted from the real rotating video (every frame
+   of the 24fps source, 540×960) packed into 6 sprite sheets. This
    replaced video-seeking after repeated reports that dragging the
    video felt laggy with frame jumps — a drag issues position
    changes faster than any video decoder can land seeks, so the
@@ -1689,6 +1689,8 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches && !reduceMotion){
   var wrap = document.getElementById('spinWrap');
   var canvas = document.getElementById('spinCanvas');
   var ctx = canvas.getContext('2d', { alpha:true });
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   var video = document.getElementById('spinVideo');
   var stage = document.getElementById('stage');
   var viewName = document.getElementById('viewName');
@@ -1786,17 +1788,26 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches && !reduceMotion){
     });
   }
 
-  /* ---------- canvas sizing: DPR-aware, capped at 1.5 ---------- */
+  /* ---------- canvas sizing: DPR-aware, capped at 2 ----------
+     The backing store matches the displayed size × device pixel
+     ratio (cap 2), so on retina phones and hidpi laptops the
+     540×960 frames are drawn at (or near) 1:1 instead of being
+     upscaled from a half-resolution canvas — that upscale was
+     the "ghola" (soft/blurry) look. Smoothing is pinned to high
+     quality after every resize, because assigning canvas.width
+     resets all context state. */
   var cssW = 0, cssH = 0, stageW = 0, lastZoomApplied = -1;
   var lastKey = '';
   var fitDone = false;
   function fitCanvas(){
     var r = wrap.getBoundingClientRect();
     if(!r.width || !r.height) return;
-    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var w = Math.max(1, Math.round(r.width * dpr));
     var h = Math.max(1, Math.round(r.height * dpr));
     if(canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; }
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     cssW = r.width; cssH = r.height;
     stageW = r.width;   /* cached for the drag handler — no layout reads per pointermove */
     lastKey = '';
@@ -1885,14 +1896,14 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches && !reduceMotion){
     }).catch(function(){ /* streamed <source> fallback stays in place */ });
   }
   /* ---------- frame-sequence engine (patched product) ----------
-     Sheets load progressively: sheet 1 (the front 120° of the
-     turn) gates the swap from video to canvas, sheets 2–3 stream
+     Sheets load progressively: sheet 1 (the front 60° of the
+     turn) gates the swap from video to canvas, sheets 2–6 stream
      in behind it. The swap happens at the exact angle the video
      playhead is showing, so it is invisible. While a needed sheet
      is still loading, renderSeq simply keeps the last drawn frame
      on the canvas for a tick — never a blank stage. */
-  var SEQ_N = 120, SEQ_PER = 40, SEQ_COLS = 8, SEQ_FW = 360, SEQ_FH = 640;
-  var seqSheets = [null, null, null];
+  var SEQ_N = 240, SEQ_PER = 40, SEQ_COLS = 8, SEQ_FW = 540, SEQ_FH = 960;
+  var seqSheets = [null, null, null, null, null, null];
   var seqState = 'idle';   /* idle | loading | ready | failed */
   function seqActive(){ return videoMode && seqState === 'ready'; }
   function loadSeqSheet(i){
@@ -1914,7 +1925,8 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches && !reduceMotion){
       if(!img){ seqState = 'failed'; return; }   /* video fallback stays in charge */
       seqState = 'ready';
       if(videoMode) enterSeqMode();
-      loadSeqSheet(1); loadSeqSheet(2);          /* rest of the turn streams in */
+      loadSeqSheet(1); loadSeqSheet(2); loadSeqSheet(3);
+      loadSeqSheet(4); loadSeqSheet(5);          /* rest of the turn streams in */
     });
   }
   function enterSeqMode(){
@@ -1987,7 +1999,7 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches && !reduceMotion){
   function renderSeq(){
     if(!cssW || !cssH) fitCanvas();
     /* the angle is a continuous float, so the frame position is too:
-       0..120 across the turn, not just the integer frame under it */
+       0..240 across the turn, not just the integer frame under it */
     var pos = norm(yawDeg) / 360 * SEQ_N;
     var base = Math.floor(pos);
     var idx = base % SEQ_N;
@@ -1996,10 +2008,12 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches && !reduceMotion){
        (auto-rotate and the release glide), frame floor(pos) is drawn
        opaque and frame ceil(pos) over it at alpha = frac, so the
        displayed angle creeps a little on EVERY rAF tick instead of
-       jumping 3° ten times a second — that stepping is what made
-       auto-rotate look laggy next to the smooth drag. While a hand
-       is down, blending stays OFF: one crisp frame, the exact drag
-       rendering already approved, no ghosting under the finger. */
+       jumping a frame at a time. With 240 frames the step is only
+       1.5° per frame, so the blend overlap is a hairline shift —
+       the ghosting the old 3° steps showed is negligible now, and
+       the motion reads as continuous instead of stepping. While a
+       hand is down, blending stays OFF: one crisp frame, the exact
+       drag rendering already approved, no ghosting under the finger. */
     var blend = !dragging && frac > 0.001;
     var idx2 = (idx + 1) % SEQ_N;
     var key = 'seq|' + idx + '|' + (blend ? Math.round(frac * 240) : 0) + '|' +
