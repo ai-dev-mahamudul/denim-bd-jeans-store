@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="assets/1b130f0bc385.webp">
 <script src="https://unpkg.com/lenis@1.1.14/dist/lenis.min.js"></script>
 <style>
 :root{
@@ -1659,27 +1660,29 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches && !reduceMotion){
 }
 
 /* ================= 360° SPIN VIEWER =================
-   The patched jeans spins as the REAL rotating video (24fps,
-   hardware-decoded) instead of stepped still frames — that is what
-   makes the auto-rotate truly smooth, like the source video itself.
-   The video files are encoded scrub-friendly: a keyframe every 5
-   frames (GOP 5) + faststart, so currentTime/fastSeek land almost
-   instantly when dragging. The file is played from an in-memory
-   Blob URL (fetched whole at load) so seeking never depends on
-   the host answering HTTP Range requests — see "seek-proof
-   loading" below. The video sits on a designed arch panel
-   in its own background colour (#ECECE7, sampled from its frames)
-   with its edges mask-feathered into the panel — no rectangle
-   shows, no blend mode, denim colours fully saturated, no ghosting.
-   Playback runs only while the section is on screen.
+   The patched jeans spins as a FRAME SEQUENCE on canvas: 120
+   frames extracted from the real rotating video (every 2nd frame
+   of the 24fps source, 360×640) packed into 3 sprite sheets. This
+   replaced video-seeking after repeated reports that dragging the
+   video felt laggy with frame jumps — a drag issues position
+   changes faster than any video decoder can land seeks, so the
+   playhead hopped in ~1s steps on phone WebViews and laptops
+   alike. With frames, the angle is a continuous float and each
+   rAF draws the nearest frame with one drawImage crop: no decoder
+   in the drag path at all, so mouse and touch drags track the
+   hand 1:1. Frame edges are feathered into the sheet alpha
+   (matching the old video CSS mask), so the jeans still melt into
+   the designed arch panel — no rectangle shows, denim colours
+   fully saturated. If the sheets or canvas fail, the original
+   video path (dense-keyframe files, Blob URL, seek scrubbing)
+   remains as a fully working fallback.
    DRAG (mouse + touch, one code path — pointer events with pointer
    capture, touch-action:none so the page never fights the drag):
-   the grab is NATURAL — forward playback moves the jeans' front
-   LEFT, so dragging right runs the playhead backwards and the front
+   the grab is NATURAL — forward rotation moves the jeans' front
+   LEFT, so dragging right runs the angle backwards and the front
    follows the hand. One stage-width of drag ≈ 225° of turn.
-   Dragging pauses and scrubs (fastSeek when available, applied at
-   most once per rAF); on release a momentum glide decays, then
-   playback resumes from the exact scrub position — no jump back.
+   On release a momentum glide decays, then auto-rotate resumes
+   from the exact release angle — no jump back.
    The other jeans keep the canvas photo-spin below, with the same
    drag mapping and direction so every product feels identical. */
 (function(){
@@ -1786,6 +1789,7 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches && !reduceMotion){
   /* ---------- canvas sizing: DPR-aware, capped at 1.5 ---------- */
   var cssW = 0, cssH = 0, stageW = 0, lastZoomApplied = -1;
   var lastKey = '';
+  var fitDone = false;
   function fitCanvas(){
     var r = wrap.getBoundingClientRect();
     if(!r.width || !r.height) return;
@@ -1796,6 +1800,16 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches && !reduceMotion){
     cssW = r.width; cssH = r.height;
     stageW = r.width;   /* cached for the drag handler — no layout reads per pointermove */
     lastKey = '';
+    if(fitDone){
+      /* a resize WIPES the canvas bitmap — repaint the current
+         frame synchronously, before the browser composites the
+         resized layout, so the stage never flashes (or captures)
+         blank at a new size */
+      if(seqActive()) renderSeq();
+      else if(videoMode) paintPoster();
+      else render();
+    }
+    fitDone = true;
   }
   if(window.ResizeObserver) new ResizeObserver(fitCanvas).observe(wrap);
   window.addEventListener('resize', fitCanvas);
@@ -1821,6 +1835,7 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches && !reduceMotion){
   function vidDur(){ return (video.duration && isFinite(video.duration)) ? video.duration : 10.03; }
   function wrapT(t){ var D = vidDur(); return ((t % D) + D) % D; }
   function tryPlay(){
+    if(seqActive()) return;   /* frame-sequence engine owns the stage */
     if(!videoMode || !stageInView || scrubbing || momentum || reduceMotion) return;
     var pr = video.play();
     if(pr && pr.catch) pr.catch(function(){ /* autoplay blocked — poster stays; first tap retries */ });
@@ -1869,6 +1884,121 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches && !reduceMotion){
       tryPlay();
     }).catch(function(){ /* streamed <source> fallback stays in place */ });
   }
+  /* ---------- frame-sequence engine (patched product) ----------
+     Sheets load progressively: sheet 1 (the front 120° of the
+     turn) gates the swap from video to canvas, sheets 2–3 stream
+     in behind it. The swap happens at the exact angle the video
+     playhead is showing, so it is invisible. While a needed sheet
+     is still loading, renderSeq simply keeps the last drawn frame
+     on the canvas for a tick — never a blank stage. */
+  var SEQ_N = 120, SEQ_PER = 40, SEQ_COLS = 8, SEQ_FW = 360, SEQ_FH = 640;
+  var seqSheets = [null, null, null];
+  var seqState = 'idle';   /* idle | loading | ready | failed */
+  function seqActive(){ return videoMode && seqState === 'ready'; }
+  function loadSeqSheet(i){
+    if(seqSheets[i]) return Promise.resolve(seqSheets[i]);
+    return loadViaImage('assets/spin-sheet-' + (i + 1) + '.webp').then(function(img){
+      seqSheets[i] = img;
+      return img;
+    }, function(){ return null; });
+  }
+  function startSeqLoad(){
+    if(seqState !== 'idle') return;
+    seqState = 'loading';
+    loadSeqSheet(0).then(function(img){
+      if(!img){ seqState = 'failed'; return; }   /* video fallback stays in charge */
+      seqState = 'ready';
+      if(videoMode) enterSeqMode();
+      loadSeqSheet(1); loadSeqSheet(2);          /* rest of the turn streams in */
+    });
+  }
+  function enterSeqMode(){
+    /* hand the stage from video to canvas at the EXACT angle the
+       playhead is showing, so the swap itself never jumps */
+    var D = vidDur();
+    if(D > 0 && isFinite(video.currentTime)) yawDeg = norm((video.currentTime / D) * 360);
+    video.pause();
+    video.classList.remove('on');
+    canvas.style.display = 'block';
+    scrubbing = false; momentum = false; vel = 0;
+    idleTime = 99;             /* auto-rotate takes over immediately */
+    lastKey = '';
+    renderSeq();
+  }
+  /* ---------- poster underlay: the stage is never blank ----------
+     The canvas is visible from the very first paint with the spin
+     poster (the video's own first frame, edges feathered with the
+     same gradients as the video's CSS mask) drawn into it. The
+     video element paints ABOVE the canvas while it is in charge,
+     and the frame sequence replaces the poster the moment sheet 1
+     is decoded — so at no point, on any device or network, does
+     the stage show an empty arch. */
+  var posterFeather = null, posterKey = '';
+  (function(){
+    var im = new Image();
+    im.onload = function(){
+      var c = document.createElement('canvas');
+      c.width = im.naturalWidth; c.height = im.naturalHeight;
+      var g = c.getContext('2d');
+      g.drawImage(im, 0, 0);
+      var gx = g.createLinearGradient(0, 0, c.width, 0);
+      gx.addColorStop(0, 'rgba(0,0,0,0)'); gx.addColorStop(0.035, 'rgba(0,0,0,1)');
+      gx.addColorStop(0.965, 'rgba(0,0,0,1)'); gx.addColorStop(1, 'rgba(0,0,0,0)');
+      g.globalCompositeOperation = 'destination-in'; g.fillStyle = gx;
+      g.fillRect(0, 0, c.width, c.height);
+      var gy = g.createLinearGradient(0, 0, 0, c.height);
+      gy.addColorStop(0, 'rgba(0,0,0,0)'); gy.addColorStop(0.02, 'rgba(0,0,0,1)');
+      gy.addColorStop(0.98, 'rgba(0,0,0,1)'); gy.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gy; g.fillRect(0, 0, c.width, c.height);
+      posterFeather = c;
+      paintPoster();
+    };
+    im.src = 'assets/a61201e5461d.webp';
+  })();
+  function paintPoster(){
+    if(!posterFeather || !videoMode || seqState === 'ready') return;
+    if(!cssW || !cssH) fitCanvas();
+    var key = canvas.width + 'x' + canvas.height;
+    if(key === posterKey) return;
+    posterKey = key;
+    var W = canvas.width, H = canvas.height;
+    var h = H * 0.97 * zoom, w = h * (posterFeather.width / posterFeather.height);
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(posterFeather, (W - w) / 2, (H - h) / 2, w, h);
+  }
+  function drawSeqFrame(sheet, idx){    var cell = idx % SEQ_PER;
+    var sx = (cell % SEQ_COLS) * SEQ_FW, sy = Math.floor(cell / SEQ_COLS) * SEQ_FH;
+    var W = canvas.width, H = canvas.height;
+    var h = H * 0.97 * zoom, w = h * (SEQ_FW / SEQ_FH);   /* same box the video occupied */
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(sheet, sx, sy, SEQ_FW, SEQ_FH, (W - w) / 2, (H - h) / 2, w, h);
+  }
+  function renderSeq(){
+    if(!cssW || !cssH) fitCanvas();
+    var idx = Math.floor(norm(yawDeg) / 360 * SEQ_N) % SEQ_N;
+    var key = 'seq|' + idx + '|' + zoom.toFixed(3) + '|' + canvas.width + 'x' + canvas.height;
+    if(key === lastKey){ updatePanel(); return; }
+    var sheet = seqSheets[Math.floor(idx / SEQ_PER)];
+    if(!sheet){
+      /* exact sheet still streaming in — paint the closest frame
+         already loaded so the stage is NEVER blank (the video may
+         have rotated past sheet 1's range before the swap), and
+         leave lastKey unset so the exact frame replaces it on the
+         next tick after its sheet lands */
+      for(var d = 1; d <= SEQ_N / 2; d++){
+        var a = (idx + d) % SEQ_N, b = (idx - d + SEQ_N) % SEQ_N;
+        var sa = seqSheets[Math.floor(a / SEQ_PER)];
+        if(sa){ drawSeqFrame(sa, a); break; }
+        var sb = seqSheets[Math.floor(b / SEQ_PER)];
+        if(sb){ drawSeqFrame(sb, b); break; }
+      }
+      updatePanel();
+      return;
+    }
+    lastKey = key;
+    drawSeqFrame(sheet, idx);
+    updatePanel();
+  }
   /* if autoplay was blocked, the first interaction anywhere starts it */
   document.addEventListener('pointerdown', function(){ tryPlay(); }, { once:true });
 
@@ -1889,12 +2019,26 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches && !reduceMotion){
     var p = SPIN_PRODUCTS[idx];
     videoMode = !!p.video;
     stage.classList.toggle('is-patched', videoMode);
-    video.classList.toggle('on', videoMode);
-    canvas.style.display = videoMode ? 'none' : 'block';
-    if(videoMode){
+    if(videoMode && seqState === 'ready'){
+      /* frame-sequence engine already warm — canvas owns the stage */
+      video.pause();
+      video.classList.remove('on');
+      canvas.style.display = 'block';
       scrubbing = false; momentum = false;
+      idleTime = 0;
+      lastKey = '';
+      renderSeq();
+    } else if(videoMode){
+      video.classList.add('on');
+      canvas.style.display = 'block';   /* poster underlay — video paints above it */
+      posterKey = '';
+      paintPoster();
+      scrubbing = false; momentum = false;
+      startSeqLoad();   /* swaps to the frame sequence the moment sheet 1 lands */
       tryPlay();
     } else {
+      video.classList.remove('on');
+      canvas.style.display = 'block';
       video.pause();
       ensureProductBitmaps(p);
     }
@@ -2009,7 +2153,7 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches && !reduceMotion){
     dragging = true; idleTime = 0;
     lastX = e.clientX; lastT = performance.now();
     stageW = wrap.getBoundingClientRect().width || stageW || 1;   /* one layout read per grab; every move reuses it */
-    if(videoMode){
+    if(videoMode && !seqActive()){
       video.pause();
       scrubbing = true; momentum = false; scrubVel = 0;
       scrubT = video.currentTime || 0;
@@ -2035,7 +2179,7 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches && !reduceMotion){
     var dx = e.clientX - lastX;
     var dt = Math.max(now - lastT, 1) / 1000;
     var w = stageW || 1;
-    if(videoMode){
+    if(videoMode && !seqActive()){
       /* NATURAL GRAB: forward playback carries the jeans' front to
          the LEFT, so the playhead runs opposite the hand — drag
          right and the front follows right, drag left and it follows
@@ -2085,8 +2229,11 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches && !reduceMotion){
   }, { passive:false });
 
   /* ---------- main loop ----------
-     Video mode: apply a pending scrub at most once per tick, run the
-     release momentum, keep the view panel in sync with the playhead.
+     Frame-sequence mode (patched, once sheets are ready): advance
+     the float angle, draw the nearest frame — no seeks anywhere.
+     Video fallback mode: apply a pending scrub at most once per
+     tick, run the release momentum, keep the view panel in sync
+     with the playhead.
      Canvas mode: the angle advances by real elapsed time each tick,
      so the turn rate is constant regardless of frame rate. */
   var lastNow = performance.now();
@@ -2096,8 +2243,33 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches && !reduceMotion){
     var dt = Math.min((nowMs - lastNow) / 1000, 0.05);
     lastNow = nowMs;
     zoom += (targetZoom - zoom) * Math.min(1, dt * 8);
+    if(videoMode && seqActive()){
+      /* frame-sequence mode: no video, no seeks — the angle is a
+         continuous float advanced by real elapsed time, and the
+         nearest frame is drawn each tick. Glide first (release
+         momentum), then auto-rotate resumes from the exact angle
+         after ~1.5s idle at ~30°/s (one full turn ≈ 12s). */
+      if(!inView) return;
+      if(!dragging){
+        if(Math.abs(vel) > 2){
+          yawDeg += vel * dt;                    /* release glide */
+          vel *= Math.pow(0.03, dt);             /* momentum dies out gently */
+          idleTime = 0;
+        } else {
+          vel = 0;
+          idleTime += dt;
+          if(idleTime > 1.5 && !reduceMotion){
+            var ramp2 = Math.min(1, (idleTime - 1.5) / 1.2);
+            yawDeg += 30 * ramp2 * dt;
+          }
+        }
+      }
+      renderSeq();
+      return;
+    }
     if(videoMode){
       if(stageInView){
+        if(seqState === 'loading') paintPoster();   /* keep the underlay painted across resizes */
         if(momentum && !scrubbing){
           momTime += dt;
           scrubT = wrapT(scrubT + scrubVel * dt);
