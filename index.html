@@ -1897,10 +1897,15 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches && !reduceMotion){
   function seqActive(){ return videoMode && seqState === 'ready'; }
   function loadSeqSheet(i){
     if(seqSheets[i]) return Promise.resolve(seqSheets[i]);
-    return loadViaImage('assets/spin-sheet-' + (i + 1) + '.webp').then(function(img){
-      seqSheets[i] = img;
-      return img;
-    }, function(){ return null; });
+    /* decode ONCE through the shared bitmap store: createImageBitmap
+       where available, fully-decoded Image otherwise. Every later
+       drawImage is then a pure blit with zero decode work in the
+       frame path — that is what lets the blended auto-rotate hold
+       full display refresh instead of dropping frames. */
+    return loadBitmap('assets/spin-sheet-' + (i + 1) + '.webp').then(function(bmp){
+      if(bmp) seqSheets[i] = bmp;
+      return bmp;
+    });
   }
   function startSeqLoad(){
     if(seqState !== 'idle') return;
@@ -1966,20 +1971,43 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches && !reduceMotion){
     ctx.clearRect(0, 0, W, H);
     ctx.drawImage(posterFeather, (W - w) / 2, (H - h) / 2, w, h);
   }
-  function drawSeqFrame(sheet, idx){    var cell = idx % SEQ_PER;
+  function drawSeqCell(sheet, idx, alpha){
+    var cell = idx % SEQ_PER;
     var sx = (cell % SEQ_COLS) * SEQ_FW, sy = Math.floor(cell / SEQ_COLS) * SEQ_FH;
     var W = canvas.width, H = canvas.height;
     var h = H * 0.97 * zoom, w = h * (SEQ_FW / SEQ_FH);   /* same box the video occupied */
-    ctx.clearRect(0, 0, W, H);
+    ctx.globalAlpha = alpha;
     ctx.drawImage(sheet, sx, sy, SEQ_FW, SEQ_FH, (W - w) / 2, (H - h) / 2, w, h);
+    ctx.globalAlpha = 1;
+  }
+  function drawSeqFrame(sheet, idx){
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawSeqCell(sheet, idx, 1);
   }
   function renderSeq(){
     if(!cssW || !cssH) fitCanvas();
-    var idx = Math.floor(norm(yawDeg) / 360 * SEQ_N) % SEQ_N;
-    var key = 'seq|' + idx + '|' + zoom.toFixed(3) + '|' + canvas.width + 'x' + canvas.height;
+    /* the angle is a continuous float, so the frame position is too:
+       0..120 across the turn, not just the integer frame under it */
+    var pos = norm(yawDeg) / 360 * SEQ_N;
+    var base = Math.floor(pos);
+    var idx = base % SEQ_N;
+    var frac = pos - base;
+    /* FRACTIONAL BLENDING — while the clock drives the angle
+       (auto-rotate and the release glide), frame floor(pos) is drawn
+       opaque and frame ceil(pos) over it at alpha = frac, so the
+       displayed angle creeps a little on EVERY rAF tick instead of
+       jumping 3° ten times a second — that stepping is what made
+       auto-rotate look laggy next to the smooth drag. While a hand
+       is down, blending stays OFF: one crisp frame, the exact drag
+       rendering already approved, no ghosting under the finger. */
+    var blend = !dragging && frac > 0.001;
+    var idx2 = (idx + 1) % SEQ_N;
+    var key = 'seq|' + idx + '|' + (blend ? Math.round(frac * 240) : 0) + '|' +
+      zoom.toFixed(3) + '|' + canvas.width + 'x' + canvas.height;
     if(key === lastKey){ updatePanel(); return; }
     var sheet = seqSheets[Math.floor(idx / SEQ_PER)];
-    if(!sheet){
+    var sheet2 = blend ? seqSheets[Math.floor(idx2 / SEQ_PER)] : null;
+    if(!sheet || (blend && !sheet2)){
       /* exact sheet still streaming in — paint the closest frame
          already loaded so the stage is NEVER blank (the video may
          have rotated past sheet 1's range before the swap), and
@@ -1996,7 +2024,9 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches && !reduceMotion){
       return;
     }
     lastKey = key;
-    drawSeqFrame(sheet, idx);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawSeqCell(sheet, idx, 1);
+    if(blend) drawSeqCell(sheet2, idx2, frac);
     updatePanel();
   }
   /* if autoplay was blocked, the first interaction anywhere starts it */
